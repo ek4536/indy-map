@@ -6,7 +6,7 @@ lots, FEMA floodway and flood fringe, zoning, Land Use Plan vs zoning, populatio
 TIF districts, NRSA, Promise Zone, Opportunity Zones, historic districts, IndyGo BRT with
 ½-mile walk areas, trails and bike lanes.
 
-Live: https://eunji-kim.com/indy-urban-core-map/
+Live: https://eunji-kim.com/indy-map/
 
 Sources: City of Indianapolis & Marion County Open Data · FEMA National Flood Hazard Layer ·
 U.S. Census Bureau 2020 Census (TIGERweb) · HUD Opportunity Zones · IndyGo (Blue Line route
