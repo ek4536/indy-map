@@ -3,36 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Indianapolis urban core map</title>
-<meta name="claude:search" content="Interactive map of Indianapolis and Marion County with 16 numbered key places of the urban core. Zoom and pan the map, switch layers such as lots, FEMA floodway and flood fringe, zoning and population density on and off, and hover a numbered place for its details. Flat vector base map in cobalt and hot pink on a pale ground, like a planning atlas.">
+<title>Indianapolis map</title>
+<meta name="claude:search" content="Interactive map of Indianapolis and Marion County: 16 numbered key places, researched development projects by status, lots, FEMA floodway and flood fringe, zoning, Land Use Plan vs zoning, population density, TIF districts, NRSA, Promise Zone, Opportunity Zones, historic districts, IndyGo BRT with walk areas, trails and bike lanes. Flat vector base map in cobalt and hot pink on a pale ground.">
 <style>
-:root{color-scheme:light}
+:root{color-scheme:light;--ink:#2B2D42;--muted:#6a6c80;--line:#E6E6EE;--paper:#FAFAFC}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:#FAFAFC;color:#2B2D42;font:15px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;padding:12px 18px 8px;border-bottom:1px solid #E6E6EE}
-h1{margin:0;font-size:20px;line-height:1.1;font-weight:600}
-header p{margin:0;font-size:13px;color:#5a5c70}
-#map{flex:1;position:relative}
-#status{position:absolute;left:18px;bottom:14px;font-size:13px;background:rgba(255,255,255,.9);border:1px solid #E6E6EE;border-radius:6px;padding:6px 10px;pointer-events:none}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:19px;line-height:1.1;font-weight:600}
+#toggle-panel{display:none;font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+main{flex:1;display:flex;min-height:0}
+#mapwrap{flex:1;position:relative;min-width:0}
+#map{position:absolute;inset:0}
+aside{width:290px;flex:none;overflow-y:auto;border-left:1px solid var(--line);background:#fff;padding:10px 14px 16px}
+aside h2{margin:14px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+aside h2:first-child{margin-top:2px}
+.layer{display:grid;grid-template-columns:18px 1fr;gap:2px 8px;padding:5px 0;cursor:pointer;align-items:start}
+.layer input{margin:2px 0 0;width:15px;height:15px;accent-color:var(--ink);cursor:pointer}
+.layer b{font-weight:600;font-size:13.5px}
+.layer small{grid-column:2;color:var(--muted);font-size:11.5px;line-height:1.35}
+.keys{grid-column:2;font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 10px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.sq{display:inline-block;width:9px;height:9px;margin-right:4px;vertical-align:-1px}
+#status{position:absolute;left:16px;top:12px;font-size:13px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:6px;padding:6px 10px;pointer-events:none}
 #status:empty{display:none}
+#scale{position:absolute;left:16px;bottom:14px;display:flex;align-items:flex-end;gap:14px;pointer-events:none;font-size:11px}
+#north{display:flex;flex-direction:column;align-items:center;font-weight:700;font-size:13px;line-height:1}
+#bar{display:flex;flex-direction:column;gap:2px}
+#bar .rule{height:6px;border:1.6px solid var(--ink);border-top:none}
+#bar .lbl{display:flex;justify-content:space-between}
+#card{position:absolute;left:16px;top:12px;width:min(380px,calc(100% - 32px));max-height:calc(100% - 90px);overflow-y:auto;background:#fff;border:1px solid var(--ink);border-radius:8px;padding:14px 16px 12px;box-shadow:0 6px 24px rgba(43,45,66,.18);display:none}
+#card.open{display:block}
+#card h3{margin:0 28px 2px 0;font-size:16px;line-height:1.25}
+#card .former{color:var(--muted);font-size:12.5px;margin-bottom:8px}
+#card .pill{display:inline-block;color:#fff;font-size:12px;font-weight:600;border-radius:4px;padding:2px 8px;margin-bottom:8px}
+#card dl{margin:0;display:grid;grid-template-columns:86px 1fr;gap:6px 10px;font-size:12.5px}
+#card dt{color:var(--muted)}
+#card dd{margin:0}
+#card button{position:absolute;right:8px;top:8px;width:28px;height:28px;border:none;background:none;font-size:20px;line-height:1;color:var(--ink);cursor:pointer;border-radius:4px}
+#card button:hover{background:var(--line)}
+footer{font-size:11px;color:var(--muted);padding:6px 16px;border-top:1px solid var(--line);line-height:1.4}
+@media (max-width:760px){
+  #toggle-panel{display:block}
+  aside{position:absolute;right:0;top:0;bottom:0;z-index:5;box-shadow:-6px 0 20px rgba(43,45,66,.15);display:none}
+  aside.open{display:block}
+  main{position:relative}
+  footer{font-size:10px}
+}
 </style>
 </head>
 <body>
 <header>
-  <h1>Indianapolis urban core map</h1>
-  <p>Scroll, pinch or use + / − (top right) to zoom. Street names, place names and lots appear as you zoom in. Buttons on the right switch layers; hover a numbered place for details.</p>
+  <h1>Indianapolis map</h1>
+  <button id="toggle-panel" type="button" aria-expanded="false" aria-controls="panel">Layers</button>
 </header>
-<div id="map"><div id="status">Loading map…</div></div>
+<main>
+  <div id="mapwrap">
+    <div id="map"></div>
+    <div id="status">Loading map…</div>
+    <div id="scale" aria-hidden="true">
+      <div id="north"><svg width="14" height="18" viewBox="0 0 14 18"><path d="M7 0 L14 18 L7 13 L0 18 Z" fill="#2B2D42"/></svg>N</div>
+      <div id="bar"><div class="lbl"><span>0</span><span id="barlbl">1 mi</span></div><div class="rule" id="rule" style="width:100px"></div></div>
+    </div>
+    <section id="card" aria-live="polite"><button type="button" aria-label="Close" id="card-close">×</button><div id="card-body"></div></section>
+  </div>
+  <aside id="panel" aria-label="Map layers"></aside>
+</main>
+<footer>Sources: City of Indianapolis &amp; Marion County Open Data (parcels, zoning, Land Use Plan, TIF, NRSA, Promise Zone, historic register, roads, water, parks, IndyGo routes &amp; stops, trails, bike lanes) · FEMA National Flood Hazard Layer · U.S. Census Bureau, 2020 Census (TIGERweb block groups) · HUD Opportunity Zones · IndyGo (Blue Line route approximate) · Development projects: team research, Dec 2026. Data downloaded Dec 18–30, 2026.</footer>
 <script src="https://cdn.plot.ly/plotly-4.1.1.min.js"></script>
 <script>
 {
 const LOT_SPAN = 45000, DETAIL_SPAN = 70000, NAME_SPAN = 60000;   // view width in feet
 const el = document.getElementById('map'), status = document.getElementById('status');
-let gd, lotsIdx, keyIdx = [], detailAnn = [], placeAnn = [], tiles = [], cache = {}, busy = false, shown = '';
+const panel = document.getElementById('panel'), card = document.getElementById('card');
+let gd, meta, lotsIdx, roadIdx = [], keyIdx = [], detailAnn = [], placeAnn = [], tiles = [], cache = {}, busy = false, shown = '', faded = false;
 
 async function getJSON(url, label) {
   const r = await fetch(url);
+  if (!r.ok) throw new Error(url);
   if (!r.body || !label) return r.json();
   const reader = r.body.getReader(), parts = [];
   let got = 0;
@@ -55,9 +104,7 @@ function decode(b64, origin) {
 }
 
 async function tile(t) {
-  if (!cache[t.file]) {
-    cache[t.file] = getJSON(t.file).then(d => ({x: decode(d.x, t.origin[0]), y: decode(d.y, t.origin[1])}));
-  }
+  if (!cache[t.file]) cache[t.file] = getJSON(t.file).then(d => ({x: decode(d.x, t.origin[0]), y: decode(d.y, t.origin[1])}));
   return cache[t.file];
 }
 
@@ -66,24 +113,31 @@ function view() {
   return {x0: Math.min(...xa), x1: Math.max(...xa), y0: Math.min(...ya), y1: Math.max(...ya)};
 }
 
+const isOn = name => meta.groups[name].some(i => gd.data[i].visible !== false);
+
+// scale bar: a round number of miles about 110 px long
+function scale() {
+  const v = view(), px = gd._fullLayout._size.w, ftPerPx = (v.x1 - v.x0) / px;
+  const target = 110 * ftPerPx / 5280;
+  const steps = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10];
+  const mi = steps.reduce((b, s) => Math.abs(s - target) < Math.abs(b - target) ? s : b, steps[0]);
+  document.getElementById('rule').style.width = `${mi * 5280 / ftPerPx}px`;
+  document.getElementById('barlbl').textContent = mi < 1 ? `${mi} mi (${Math.round(mi * 5280).toLocaleString()} ft)` : `${mi} mi`;
+}
+
 async function update() {
   if (busy) return;
   busy = true;
   try {
+    scale();
     const v = view(), span = v.x1 - v.x0;
-    const keyOn = keyIdx.some(i => gd.data[i].visible !== false);
-    const lotsOn = gd.data[lotsIdx].visible !== false;
-
-    const detail = span < DETAIL_SPAN;
     const upd = {};
-    const names = keyOn && span < NAME_SPAN;
     const set = (list, on) => list.forEach(i => { if (gd.layout.annotations[i].visible !== on) upd[`annotations[${i}].visible`] = on; });
-    set(detailAnn, detail); set(placeAnn, names);
+    set(detailAnn, span < DETAIL_SPAN); set(placeAnn, isOn('Key places') && span < NAME_SPAN);
     if (Object.keys(upd).length) await Plotly.relayout(gd, upd);
 
-
     let want = [];
-    if (lotsOn && span < LOT_SPAN) {
+    if (isOn('Lots') && span < LOT_SPAN) {
       want = tiles.filter(t => t.bounds[2] > v.x0 && t.bounds[0] < v.x1 && t.bounds[3] > v.y0 && t.bounds[1] < v.y1);
     }
     const key = want.map(t => t.file).join();
@@ -97,6 +151,8 @@ async function update() {
       shown = key;
       status.textContent = '';
     }
+    const fade = want.length > 0;                         // lots read as streets: fade road lines
+    if (fade !== faded) { faded = fade; await Plotly.restyle(gd, {opacity: fade ? 0.45 : 1}, roadIdx); }
   } catch (e) {
     status.textContent = 'Could not load part of the map. Reload the page to try again.';
   } finally {
@@ -107,24 +163,86 @@ async function update() {
 let timer;
 function later() { clearTimeout(timer); timer = setTimeout(update, 150); }
 
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
+
+function buildPanel() {
+  const keys = {
+    'Key places': `<span><span class="dot" style="background:${meta.colors.point}"></span>Site</span><span><span class="dot" style="background:${meta.colors.highlight}"></span>Highlighted site</span>`,
+    'Development projects': Object.entries(meta.colors.status).map(([s, c]) => `<span><span class="sq" style="background:${c}"></span>${esc(s)}</span>`).join(''),
+  };
+  let html = '';
+  for (const [section, names] of Object.entries(meta.sections)) {
+    const list = names.filter(n => meta.groups[n]);
+    if (!list.length) continue;
+    html += `<h2>${esc(section)}</h2>`;
+    for (const n of list) {
+      html += `<label class="layer"><input type="checkbox" data-layer="${esc(n)}" ${isOn(n) ? 'checked' : ''}>` +
+              `<b>${esc(n)}</b><small>${esc(meta.info[n] || '')}</small>${keys[n] ? `<span class="keys">${keys[n]}</span>` : ''}</label>`;
+    }
+  }
+  panel.innerHTML = html;
+  panel.addEventListener('change', async e => {
+    const n = e.target.dataset.layer;
+    if (!n) return;
+    await Plotly.restyle(gd, {visible: e.target.checked}, meta.groups[n]);
+    if (n === 'Development projects' && !e.target.checked) card.classList.remove('open');
+    later();
+  });
+}
+
+function showProject(no) {
+  const p = (meta.projects || []).find(r => r.no === no);
+  if (!p) return;
+  const color = meta.colors.status[p.status] || '#888';
+  const rows = [['Address', p.address], ['Concept', p.concept], ['Program', p.program], ['Developer', p.developer],
+                ['Architect', p.architect], ['Status', p.status_detail]].filter(r => r[1]);
+  document.getElementById('card-body').innerHTML =
+    `<h3>${esc(p.no)} · ${esc(p.name)}</h3>${p.former ? `<div class="former">${esc(p.former)}</div>` : ''}` +
+    `<span class="pill" style="background:${color}">${esc(p.status)}</span>` +
+    `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+  card.classList.add('open');
+}
+document.getElementById('card-close').addEventListener('click', () => card.classList.remove('open'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') card.classList.remove('open'); });
+
+const tp = document.getElementById('toggle-panel');
+tp.addEventListener('click', () => { const o = panel.classList.toggle('open'); tp.setAttribute('aria-expanded', o); });
+
+// first view: the largest rectangle inside the county for this screen's shape
+function firstView(layout) {
+  const a = el.clientWidth / Math.max(el.clientHeight, 1);
+  const v = meta.views.reduce((b, r) => Math.abs(r.aspect - a) < Math.abs(b.aspect - a) ? r : b, meta.views[0]);
+  const cx = (v.x[0] + v.x[1]) / 2, cy = (v.y[0] + v.y[1]) / 2, h = (v.y[1] - v.y[0]) / 2;
+  const w = Math.min(h * a, (v.x[1] - v.x[0]) / 2), hh = w / a;        // exact screen shape, still inside
+  layout.xaxis.range = [cx - w, cx + w];
+  layout.yaxis.range = [cy - hh, cy + hh];
+  layout.xaxis.autorange = false; layout.yaxis.autorange = false;
+}
+
 (async () => {
   try {
     const [fig, idx] = await Promise.all([getJSON('fig.json', 'Loading map…'), getJSON('lots/index.json')]);
-    tiles = idx;
+    tiles = idx; meta = fig.layout.meta;
     status.textContent = 'Drawing…';
     fig.data.forEach((t, i) => {
       if (t.meta === 'lots') lotsIdx = i;
+      if (t.meta === 'roads') roadIdx.push(i);
       if (t.meta === 'key-place') keyIdx.push(i);
     });
     (fig.layout.annotations || []).forEach((a, i) => { if (a.name === 'detail') detailAnn.push(i); if (a.name === 'place') placeAnn.push(i); });
+    firstView(fig.layout);
     gd = await Plotly.newPlot(el, fig.data, fig.layout, {
       responsive: true, scrollZoom: true, displaylogo: false, displayModeBar: true,
       modeBarButtons: [['zoomIn2d', 'zoomOut2d', 'resetScale2d', 'pan2d', 'zoom2d']],
     });
-    el.appendChild(status);
+    buildPanel();
     status.textContent = '';
     gd.on('plotly_relayout', later);
     gd.on('plotly_restyle', later);
+    gd.on('plotly_click', ev => {
+      const pt = ev.points && ev.points[0];
+      if (pt && pt.data.meta === 'project') showProject(pt.customdata[0]);
+    });
     update();
   } catch (e) {
     status.textContent = 'The map could not load. Check your connection and reload the page.';
