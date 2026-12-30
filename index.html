@@ -30,9 +30,9 @@ aside h2:first-child{margin-top:2px}
 #status:empty{display:none}
 #scale{position:absolute;left:16px;bottom:14px;display:flex;align-items:flex-end;gap:14px;pointer-events:none;font-size:11px}
 #north{display:flex;flex-direction:column;align-items:center;font-weight:700;font-size:13px;line-height:1}
-#bar{display:flex;flex-direction:column;gap:2px}
-#bar .rule{height:6px;border:1.6px solid var(--ink);border-top:none}
-#bar .lbl{display:flex;justify-content:space-between}
+#bar{display:flex;align-items:flex-end;gap:8px}
+#bar .rule{height:7px;border:1.6px solid var(--ink);border-top:none}
+#bar .lbl{white-space:nowrap;line-height:1}
 #card{position:absolute;left:16px;top:12px;width:min(380px,calc(100% - 32px));max-height:calc(100% - 90px);overflow-y:auto;background:#fff;border:1px solid var(--ink);border-radius:8px;padding:14px 16px 12px;box-shadow:0 6px 24px rgba(43,45,66,.18);display:none}
 #card.open{display:block}
 #card h3{margin:0 28px 2px 0;font-size:16px;line-height:1.25}
@@ -64,7 +64,7 @@ footer{font-size:11px;color:var(--muted);padding:6px 16px;border-top:1px solid v
     <div id="status">Loading map…</div>
     <div id="scale" aria-hidden="true">
       <div id="north"><svg width="14" height="18" viewBox="0 0 14 18"><path d="M7 0 L14 18 L7 13 L0 18 Z" fill="#2B2D42"/></svg>N</div>
-      <div id="bar"><div class="lbl"><span>0</span><span id="barlbl">1 mi</span></div><div class="rule" id="rule" style="width:100px"></div></div>
+      <div id="bar"><div class="rule" id="rule" style="width:100px"></div><span class="lbl" id="barlbl">1 mi</span></div>
     </div>
     <section id="card" aria-live="polite"><button type="button" aria-label="Close" id="card-close">×</button><div id="card-body"></div></section>
   </div>
@@ -208,14 +208,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') card.classLi
 const tp = document.getElementById('toggle-panel');
 tp.addEventListener('click', () => { const o = panel.classList.toggle('open'); tp.setAttribute('aria-expanded', o); });
 
-// first view: the largest rectangle inside the county for this screen's shape
+// first view (and Reset): the urban core with all 16 key places, fitted to this screen's shape
 function firstView(layout) {
-  const a = el.clientWidth / Math.max(el.clientHeight, 1);
-  const v = meta.views.reduce((b, r) => Math.abs(r.aspect - a) < Math.abs(b.aspect - a) ? r : b, meta.views[0]);
-  const cx = (v.x[0] + v.x[1]) / 2, cy = (v.y[0] + v.y[1]) / 2, h = (v.y[1] - v.y[0]) / 2;
-  const w = Math.min(h * a, (v.x[1] - v.x[0]) / 2), hh = w / a;        // exact screen shape, still inside
-  layout.xaxis.range = [cx - w, cx + w];
-  layout.yaxis.range = [cy - hh, cy + hh];
+  const a = el.clientWidth / Math.max(el.clientHeight, 1), h = meta.home;
+  const hw = Math.max(h.w / 2, h.h / 2 * a), hh = hw / a;
+  layout.xaxis.range = [h.cx - hw, h.cx + hw];
+  layout.yaxis.range = [h.cy - hh, h.cy + hh];
   layout.xaxis.autorange = false; layout.yaxis.autorange = false;
 }
 
