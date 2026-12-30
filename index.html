@@ -239,6 +239,21 @@ function firstView(layout) {
     status.textContent = '';
     gd.on('plotly_relayout', later);
     gd.on('plotly_restyle', later);
+    // Plan ≠ zoning: hovering a patch lights up every patch of the same (planned, zoned) group
+    const planIdx = gd.data.map((t, i) => (typeof t.meta === 'string' && t.meta.startsWith('plan|')) ? i : -1).filter(i => i >= 0);
+    let litGroup = null;
+    gd.on('plotly_hover', ev => {
+      const pt = ev.points && ev.points[0];
+      const m = pt && pt.data.meta;
+      if (typeof m !== 'string' || !m.startsWith('plan|') || m === litGroup) return;
+      litGroup = m;
+      Plotly.restyle(gd, {opacity: planIdx.map(i => gd.data[i].meta === m ? 1 : 0.18)}, planIdx);
+    });
+    gd.on('plotly_unhover', () => {
+      if (!litGroup) return;
+      litGroup = null;
+      Plotly.restyle(gd, {opacity: 1}, planIdx);
+    });
     gd.on('plotly_click', ev => {
       const pt = ev.points && ev.points[0];
       if (pt && pt.data.meta === 'project') showProject(pt.customdata[0]);
