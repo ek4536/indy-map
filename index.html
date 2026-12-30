@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indianapolis urban core map</title>
+<meta name="claude:search" content="Interactive map of Indianapolis and Marion County with 16 numbered key places of the urban core. Zoom and pan the map, switch layers such as lots, FEMA floodway and flood fringe, zoning and population density on and off, and hover a numbered place for its details. Flat vector base map in cobalt and hot pink on a pale ground, like a planning atlas.">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#FAFAFC;color:#2B2D42;font:15px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;padding:12px 18px 8px;border-bottom:1px solid #E6E6EE}
+h1{margin:0;font-size:20px;line-height:1.1;font-weight:600}
+header p{margin:0;font-size:13px;color:#5a5c70}
+#map{flex:1;position:relative}
+#status{position:absolute;left:18px;bottom:14px;font-size:13px;background:rgba(255,255,255,.9);border:1px solid #E6E6EE;border-radius:6px;padding:6px 10px;pointer-events:none}
+#status:empty{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Indianapolis urban core map</h1>
+  <p>Scroll, pinch or use + / − (top right) to zoom. Street names, place names and lots appear as you zoom in. Buttons on the right switch layers; hover a numbered place for details.</p>
+</header>
+<div id="map"><div id="status">Loading map…</div></div>
+<script src="https://cdn.plot.ly/plotly-4.1.1.min.js"></script>
+<script>
+{
+const LOT_SPAN = 45000, DETAIL_SPAN = 70000, NAME_SPAN = 60000;   // view width in feet
+const el = document.getElementById('map'), status = document.getElementById('status');
+let gd, lotsIdx, keyIdx = [], detailAnn = [], placeAnn = [], tiles = [], cache = {}, busy = false, shown = '';
+
+async function getJSON(url, label) {
+  const r = await fetch(url);
+  if (!r.body || !label) return r.json();
+  const reader = r.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    status.textContent = `${label} ${(got / 1e6).toFixed(1)} MB`;
+  }
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+}
+
+function decode(b64, origin) {
+  const bin = atob(b64), n = bin.length / 2, out = new Float32Array(n);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const v = new Int16Array(u8.buffer);
+  for (let i = 0; i < n; i++) out[i] = v[i] === -32768 ? NaN : v[i] + origin;
+  return out;
+}
+
+async function tile(t) {
+  if (!cache[t.file]) {
+    cache[t.file] = getJSON(t.file).then(d => ({x: decode(d.x, t.origin[0]), y: decode(d.y, t.origin[1])}));
+  }
+  return cache[t.file];
+}
+
+function view() {
+  const xa = gd._fullLayout.xaxis.range, ya = gd._fullLayout.yaxis.range;
+  return {x0: Math.min(...xa), x1: Math.max(...xa), y0: Math.min(...ya), y1: Math.max(...ya)};
+}
+
+async function update() {
+  if (busy) return;
+  busy = true;
+  try {
+    const v = view(), span = v.x1 - v.x0;
+    const keyOn = keyIdx.some(i => gd.data[i].visible !== false);
+    const lotsOn = gd.data[lotsIdx].visible !== false;
+
+    const detail = span < DETAIL_SPAN;
+    const upd = {};
+    const names = keyOn && span < NAME_SPAN;
+    const set = (list, on) => list.forEach(i => { if (gd.layout.annotations[i].visible !== on) upd[`annotations[${i}].visible`] = on; });
+    set(detailAnn, detail); set(placeAnn, names);
+    if (Object.keys(upd).length) await Plotly.relayout(gd, upd);
+
+
+    let want = [];
+    if (lotsOn && span < LOT_SPAN) {
+      want = tiles.filter(t => t.bounds[2] > v.x0 && t.bounds[0] < v.x1 && t.bounds[3] > v.y0 && t.bounds[1] < v.y1);
+    }
+    const key = want.map(t => t.file).join();
+    if (key !== shown) {
+      if (want.length) status.textContent = 'Loading lots…';
+      const data = await Promise.all(want.map(tile));
+      const n = data.reduce((s, d) => s + d.x.length, 0), X = new Float32Array(n), Y = new Float32Array(n);
+      let o = 0;
+      data.forEach(d => { X.set(d.x, o); Y.set(d.y, o); o += d.x.length; });
+      await Plotly.restyle(gd, {x: [X], y: [Y]}, [lotsIdx]);
+      shown = key;
+      status.textContent = '';
+    }
+  } catch (e) {
+    status.textContent = 'Could not load part of the map. Reload the page to try again.';
+  } finally {
+    busy = false;
+  }
+}
+
+let timer;
+function later() { clearTimeout(timer); timer = setTimeout(update, 150); }
+
+(async () => {
+  try {
+    const [fig, idx] = await Promise.all([getJSON('fig.json', 'Loading map…'), getJSON('lots/index.json')]);
+    tiles = idx;
+    status.textContent = 'Drawing…';
+    fig.data.forEach((t, i) => {
+      if (t.meta === 'lots') lotsIdx = i;
+      if (t.meta === 'key-place') keyIdx.push(i);
+    });
+    (fig.layout.annotations || []).forEach((a, i) => { if (a.name === 'detail') detailAnn.push(i); if (a.name === 'place') placeAnn.push(i); });
+    gd = await Plotly.newPlot(el, fig.data, fig.layout, {
+      responsive: true, scrollZoom: true, displaylogo: false, displayModeBar: true,
+      modeBarButtons: [['zoomIn2d', 'zoomOut2d', 'resetScale2d', 'pan2d', 'zoom2d']],
+    });
+    el.appendChild(status);
+    status.textContent = '';
+    gd.on('plotly_relayout', later);
+    gd.on('plotly_restyle', later);
+    update();
+  } catch (e) {
+    status.textContent = 'The map could not load. Check your connection and reload the page.';
+  }
+})();
+}
+</script>
+</body>
+</html>
